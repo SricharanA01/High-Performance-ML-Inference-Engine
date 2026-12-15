@@ -1,0 +1,4 @@
+#include "engine.hpp"
+#include <iostream>
+using Clock=std::chrono::steady_clock;
+int main(){for(size_t batch:{1,8,32}){Batcher b(batch,2);constexpr int N=20000,W=128;std::vector<double> lat;lat.reserve(N);std::vector<float>x(128,1);double checksum=0;auto start=Clock::now();for(int i=0;i<N;i+=W){std::vector<std::future<std::vector<float>>> fs;std::vector<Clock::time_point> ts;for(int j=0;j<std::min(W,N-i);++j){ts.push_back(Clock::now());fs.push_back(b.submit(x));}for(size_t j=0;j<fs.size();++j){auto y=fs[j].get();for(float v:y)checksum+=v;lat.push_back(std::chrono::duration<double,std::micro>(Clock::now()-ts[j]).count());}}double sec=std::chrono::duration<double>(Clock::now()-start).count();std::sort(lat.begin(),lat.end());std::cout<<"batch="<<batch<<" requests="<<N<<" requests_per_sec="<<N/sec<<" observed_p50_us="<<lat[N/2]<<" observed_p99_us="<<lat[N*99/100]<<" checksum="<<checksum<<'\n';}}
